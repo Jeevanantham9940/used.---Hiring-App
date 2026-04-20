@@ -1,0 +1,623 @@
+import { useState, useRef, useEffect, useCallback } from "react";
+
+// ── Sample candidate data ──────────────────────────────────────────────────
+const CANDIDATES = [
+  {
+    id: 1,
+    name: "Jeevanantham",
+    college: "Hindusthan Institute of Technology",
+    degree: "B.E ECE",
+    year: "2026 Fresher",
+    YOP: "2026",
+    bio: "Building pixel-perfect UIs that scale. Ex-intern @Razorpay.",
+    skills: ["Java","React", "TypeScript", "Node.js", "GraphQL","HTML","CSS","Java Script","SQL"],
+    verified: ["React", "TypeScript"],
+    github: "https://github.com/Jeevanantham9940",
+    portfolio: "https://jeevanantham9940.github.io/My-portfolio/",
+    views: 1240,
+    likes: 248,
+    saves: 92,
+    gradient: "linear-gradient(160deg,#0f0c29,#302b63,#24243e)",
+    avatarBg: "#302b63",
+    avatarColor: "#a89cff",
+    initials: "AP",
+    videoPlaceholder: "🧑‍💻",
+  },
+  {
+    id: 2,
+    name: "Ajay",
+    college: "Nandha Institute of Engineering",
+    degree: "B.E ECE",
+    year: "2025 Fresher",
+    YOP: "2025",
+    bio: "Turning raw data into stories. Published ML paper @ ICML 2024.",
+    skills: ["Python", "TensorFlow", "SQL", "Spark"],
+    verified: ["Python", "SQL"],
+    github: "https://github.com",
+    portfolio: null,
+    views: 2100,
+    likes: 431,
+    saves: 178,
+    gradient: "linear-gradient(160deg,#0a1628,#0d2137,#0f3a2f)",
+    avatarBg: "#0d2137",
+    avatarColor: "#4dd9ac",
+    initials: "PM",
+    videoPlaceholder: "👩‍🔬",
+  },
+  {
+    id: 3,
+    name: "Jeya Kumar",
+    college: "PA College of Engineering",
+    degree: "B.E CSE",
+    year: "2026 Fresher",
+    YOP: "2024",
+    bio: "Design is how it works, not just how it looks. Figma wizard.",
+    skills: ["Figma", "Framer", "CSS", "Research"],
+    verified: ["Figma"],
+    github: null,
+    portfolio: "https://ravikumar.design",
+    views: 890,
+    likes: 192,
+    saves: 67,
+    gradient: "linear-gradient(160deg,#1a0a0a,#2d1010,#1a0f1f)",
+    avatarBg: "#2d1010",
+    avatarColor: "#f0845c",
+    initials: "RK",
+    videoPlaceholder: "🎨",
+  },
+  {
+    id: 4,
+    name: "Abrar Ahmed",
+    college: "Karpgam Institute of Technology",
+    degree: "B.Tech IT",
+    year: "2025 Fresher",
+    bio: "Spring Boot backend dev. Built 3 production microservices.",
+    skills: ["Java", "Spring Boot", "Kafka", "Docker"],
+    verified: ["Java", "Spring Boot"],
+    github: "https://github.com",
+    portfolio: null,
+    views: 670,
+    likes: 143,
+    saves: 55,
+    gradient: "linear-gradient(160deg,#0a0a1a,#12122e,#0a1a2a)",
+    avatarBg: "#12122e",
+    avatarColor: "#7eb8f7",
+    initials: "SR",
+    videoPlaceholder: "👩‍💼",
+  },
+];
+
+// ── Utility ────────────────────────────────────────────────────────────────
+function formatCount(n) {
+  if (n >= 1000) return (n / 1000).toFixed(1) + "K";
+  return String(n);
+}
+
+// ── Sub-components ─────────────────────────────────────────────────────────
+
+function SkillTag({ label, verified }) {
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 4,
+        padding: "3px 10px",
+        borderRadius: 20,
+        fontSize: 11,
+        fontWeight: 500,
+        background: verified ? "rgba(78,205,196,0.15)" : "rgba(255,255,255,0.12)",
+        color: verified ? "#4ecdc4" : "rgba(255,255,255,0.85)",
+        border: `0.5px solid ${verified ? "rgba(78,205,196,0.4)" : "rgba(255,255,255,0.2)"}`,
+        letterSpacing: "0.02em",
+      }}
+    >
+      {verified && <span style={{ fontSize: 9 }}>✓</span>}
+      {label}
+    </span>
+  );
+}
+
+function ActionButton({ icon, count, active, activeColor, onClick, label }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      style={{
+        background: "none",
+        border: "none",
+        cursor: "pointer",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 4,
+        padding: 0,
+      }}
+    >
+      <div
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: "50%",
+          background: active ? activeColor : "rgba(255,255,255,0.13)",
+          border: `0.5px solid ${active ? activeColor : "rgba(255,255,255,0.22)"}`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 18,
+          transition: "background 0.2s, transform 0.1s",
+          transform: active ? "scale(1.1)" : "scale(1)",
+        }}
+      >
+        {icon}
+      </div>
+      {count != null && (
+        <span style={{ fontSize: 11, color: "rgba(255,255,255,0.7)", fontWeight: 500 }}>
+          {count}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function ProgressBar({ current, total }) {
+  return (
+    <div style={{ display: "flex", gap: 4, padding: "0 16px" }}>
+      {Array.from({ length: total }).map((_, i) => (
+        <div
+          key={i}
+          style={{
+            flex: 1,
+            height: 2,
+            borderRadius: 2,
+            background: i === current ? "#fff" : "rgba(255,255,255,0.25)",
+            transition: "background 0.3s",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// ── Main Card ──────────────────────────────────────────────────────────────
+function CandidateCard({ candidate, isActive, onSwipeUp, onSwipeDown }) {
+  const [liked, setLiked] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [shortlisted, setShortlisted] = useState(false);
+  const [showInvite, setShowInvite] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const touchStartY = useRef(null);
+
+  const likeCount = formatCount(candidate.likes + (liked ? 1 : 0));
+
+  const handleTouchStart = (e) => {
+    touchStartY.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartY.current === null) return;
+    const delta = touchStartY.current - e.changedTouches[0].clientY;
+    if (Math.abs(delta) < 50) return;
+    if (delta > 0) onSwipeUp?.();
+    else onSwipeDown?.();
+    touchStartY.current = null;
+  };
+
+  return (
+    <div
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      style={{
+        position: "relative",
+        width: "100%",
+        height: "100%",
+        background: candidate.gradient,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+        userSelect: "none",
+      }}
+    >
+      {/* Video placeholder */}
+      <div style={{ fontSize: 96, opacity: 0.18, position: "absolute", top: "30%", left: "50%", transform: "translate(-50%,-50%)" }}>
+        {candidate.videoPlaceholder}
+      </div>
+
+      {/* Noise overlay for depth */}
+      <div style={{
+        position: "absolute", inset: 0,
+        backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E\")",
+        pointerEvents: "none", opacity: 0.6,
+      }} />
+
+      {/* Top bar */}
+      <div style={{
+        position: "absolute", top: 0, left: 0, right: 0,
+        padding: "14px 16px",
+        display: "flex", justifyContent: "space-between", alignItems: "center",
+        zIndex: 2,
+      }}>
+        <span style={{ color: "#fff", fontSize: 22, fontWeight: 700, letterSpacing: "-1px", fontFamily: "'Georgia', serif" }}>
+          used.
+        </span>
+        <div style={{
+          background: "rgba(255,255,255,0.1)",
+          border: "0.5px solid rgba(255,255,255,0.2)",
+          borderRadius: 20, padding: "5px 14px",
+          color: "rgba(255,255,255,0.9)", fontSize: 12,
+        }}>
+          For You
+        </div>
+      </div>
+
+      {/* Right action bar */}
+      <div style={{
+        position: "absolute", right: 12, bottom: 120,
+        display: "flex", flexDirection: "column", gap: 18, alignItems: "center",
+        zIndex: 3,
+      }}>
+        <ActionButton
+          icon="❤️" count={likeCount} active={liked}
+          activeColor="rgba(220,53,69,0.5)"
+          onClick={() => setLiked(l => !l)} label="Like"
+        />
+        <ActionButton
+          icon="🔖" count={formatCount(candidate.saves)} active={saved}
+          activeColor="rgba(83,74,183,0.5)"
+          onClick={() => setSaved(s => !s)} label="Save"
+        />
+        <ActionButton
+          icon="⭐" count="Hire" active={shortlisted}
+          activeColor="rgba(239,159,39,0.5)"
+          onClick={() => setShortlisted(s => !s)} label="Shortlist"
+        />
+        <ActionButton
+          icon="✉️" count={null} active={showInvite}
+          activeColor="rgba(78,205,196,0.4)"
+          onClick={() => setShowInvite(v => !v)} label="Invite"
+        />
+      </div>
+
+      {/* Bottom overlay */}
+      <div style={{
+        position: "absolute", bottom: 0, left: 0, right: 0,
+        background: "linear-gradient(transparent, rgba(0,0,0,0.9))",
+        padding: "48px 16px 16px",
+        zIndex: 2,
+      }}>
+        {/* Avatar + name row */}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+          <div style={{
+            width: 36, height: 36, borderRadius: "50%",
+            background: candidate.avatarBg,
+            border: `1.5px solid ${candidate.avatarColor}`,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 13, fontWeight: 600, color: candidate.avatarColor,
+            flexShrink: 0,
+          }}>
+            {candidate.initials}
+          </div>
+          <div>
+            <div style={{ color: "#fff", fontSize: 15, fontWeight: 600, lineHeight: 1.2 }}>
+              {candidate.name}
+            </div>
+            <div style={{ color: "rgba(255,255,255,0.6)", fontSize: 11 }}>
+              {candidate.degree} · {candidate.college} · {candidate.year}
+            </div>
+          </div>
+        </div>
+
+        {/* Bio */}
+        <p style={{ color: "rgba(255,255,255,0.8)", fontSize: 13, marginBottom: 10, lineHeight: 1.5 }}>
+          {candidate.bio}
+        </p>
+
+        {/* Skill tags */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
+          {candidate.skills.map(s => (
+            <SkillTag key={s} label={s} verified={candidate.verified.includes(s)} />
+          ))}
+        </div>
+
+        {/* CTA row */}
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            onClick={() => setProfileOpen(true)}
+            style={{
+              background: "rgba(255,255,255,0.12)",
+              border: "0.5px solid rgba(255,255,255,0.25)",
+              borderRadius: 20, padding: "7px 16px",
+              color: "#fff", fontSize: 12, cursor: "pointer", fontWeight: 500,
+            }}
+          >
+            View Profile
+          </button>
+          {candidate.github && (
+            <button
+              onClick={() => window.open(candidate.github, "_blank")}
+              style={{
+                background: "rgba(255,255,255,0.12)",
+                border: "0.5px solid rgba(255,255,255,0.25)",
+                borderRadius: 20, padding: "7px 16px",
+                color: "#fff", fontSize: 12, cursor: "pointer", fontWeight: 500,
+              }}
+            >
+              GitHub
+            </button>
+          )}
+          {candidate.portfolio && (
+            <button
+              onClick={() => window.open(candidate.portfolio, "_blank")}
+              style={{
+                background: "rgba(78,205,196,0.2)",
+                border: "0.5px solid rgba(78,205,196,0.4)",
+                borderRadius: 20, padding: "7px 16px",
+                color: "#4ecdc4", fontSize: 12, cursor: "pointer", fontWeight: 500,
+              }}
+            >
+              Portfolio
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Invite toast */}
+      {showInvite && (
+        <div style={{
+          position: "absolute", top: 70, left: 16, right: 16,
+          background: "rgba(20,20,30,0.95)",
+          border: "0.5px solid rgba(78,205,196,0.4)",
+          borderRadius: 14, padding: "14px 16px",
+          zIndex: 10,
+        }}>
+          <div style={{ color: "#4ecdc4", fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
+            Invite {candidate.name.split(" ")[0]} for interview
+          </div>
+          <textarea
+            placeholder="Write a short message..."
+            style={{
+              width: "100%", background: "rgba(255,255,255,0.07)",
+              border: "0.5px solid rgba(255,255,255,0.15)",
+              borderRadius: 8, padding: 10, color: "#fff", fontSize: 12,
+              resize: "none", height: 60, fontFamily: "inherit",
+            }}
+          />
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            <button
+              onClick={() => setShowInvite(false)}
+              style={{
+                flex: 1, background: "#4ecdc4", border: "none",
+                borderRadius: 20, padding: "8px", color: "#000",
+                fontSize: 12, fontWeight: 600, cursor: "pointer",
+              }}
+            >
+              Send Invite
+            </button>
+            <button
+              onClick={() => setShowInvite(false)}
+              style={{
+                flex: 1, background: "rgba(255,255,255,0.1)", border: "none",
+                borderRadius: 20, padding: "8px", color: "#fff",
+                fontSize: 12, cursor: "pointer",
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Profile sheet */}
+      {profileOpen && (
+        <div style={{
+          position: "absolute", inset: 0, background: "rgba(0,0,0,0.7)",
+          zIndex: 20, display: "flex", flexDirection: "column", justifyContent: "flex-end",
+        }}
+          onClick={() => setProfileOpen(false)}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: "#111",
+              borderRadius: "20px 20px 0 0",
+              padding: "20px 20px 32px",
+              border: "0.5px solid rgba(255,255,255,0.1)",
+            }}
+          >
+            <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 16 }}>
+              <div style={{
+                width: 56, height: 56, borderRadius: "50%",
+                background: candidate.avatarBg,
+                border: `2px solid ${candidate.avatarColor}`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 18, fontWeight: 700, color: candidate.avatarColor,
+              }}>
+                {candidate.initials}
+              </div>
+              <div>
+                <div style={{ color: "#fff", fontSize: 17, fontWeight: 600 }}>{candidate.name}</div>
+                <div style={{ color: "rgba(255,255,255,0.5)", fontSize: 12 }}>{candidate.college} · {candidate.year}</div>
+              </div>
+            </div>
+            <p style={{ color: "rgba(255,255,255,0.7)", fontSize: 13, marginBottom: 14, lineHeight: 1.6 }}>{candidate.bio}</p>
+            <div style={{ display: "flex", gap: 24, marginBottom: 16 }}>
+              {[["Views", candidate.views], ["Likes", candidate.likes], ["Saves", candidate.saves]].map(([l, v]) => (
+                <div key={l} style={{ textAlign: "center" }}>
+                  <div style={{ color: "#fff", fontSize: 17, fontWeight: 600 }}>{formatCount(v)}</div>
+                  <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 11 }}>{l}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
+              {candidate.skills.map(s => (
+                <SkillTag key={s} label={s} verified={candidate.verified.includes(s)} />
+              ))}
+            </div>
+            <button
+              onClick={() => setProfileOpen(false)}
+              style={{
+                width: "100%", background: "rgba(255,255,255,0.08)",
+                border: "0.5px solid rgba(255,255,255,0.2)",
+                borderRadius: 12, padding: 12, color: "#fff",
+                fontSize: 14, cursor: "pointer",
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Root Feed Component ────────────────────────────────────────────────────
+export default function ReelsFeed() {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [transitioning, setTransitioning] = useState(false);
+  const [direction, setDirection] = useState(null); // "up" | "down"
+  const containerRef = useRef(null);
+  const wheelTimeout = useRef(null);
+
+  const navigate = useCallback((dir) => {
+    if (transitioning) return;
+    const next = dir === "up"
+      ? Math.min(currentIndex + 1, CANDIDATES.length - 1)
+      : Math.max(currentIndex - 1, 0);
+    if (next === currentIndex) return;
+    setDirection(dir);
+    setTransitioning(true);
+    setTimeout(() => {
+      setCurrentIndex(next);
+      setTransitioning(false);
+      setDirection(null);
+    }, 320);
+  }, [currentIndex, transitioning]);
+
+  // Mouse wheel support
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const onWheel = (e) => {
+      e.preventDefault();
+      clearTimeout(wheelTimeout.current);
+      wheelTimeout.current = setTimeout(() => {
+        navigate(e.deltaY > 0 ? "up" : "down");
+      }, 60);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [navigate]);
+
+  // Keyboard support
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "ArrowDown") navigate("up");
+      if (e.key === "ArrowUp") navigate("down");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate]);
+
+  const slideStyle = {
+    transform: transitioning
+      ? direction === "up" ? "translateY(-100%)" : "translateY(100%)"
+      : "translateY(0)",
+    transition: transitioning ? "transform 0.32s cubic-bezier(0.4,0,0.2,1)" : "none",
+    width: "100%",
+    height: "100%",
+  };
+
+  return (
+    <div style={{
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      minHeight: "100vh",
+      background: "#050505",
+      padding: "20px 0",
+    }}>
+      {/* Phone frame */}
+      <div style={{
+        width: 375,
+        height: 720,
+        borderRadius: 40,
+        border: "1.5px solid rgba(255,255,255,0.12)",
+        overflow: "hidden",
+        background: "#0a0a0a",
+        display: "flex",
+        flexDirection: "column",
+        position: "relative",
+        boxShadow: "0 40px 80px rgba(0,0,0,0.7)",
+      }}>
+        {/* Feed viewport */}
+        <div
+          ref={containerRef}
+          style={{ flex: 1, overflow: "hidden", position: "relative" }}
+        >
+          <div style={slideStyle}>
+            <CandidateCard
+              candidate={CANDIDATES[currentIndex]}
+              isActive={!transitioning}
+              onSwipeUp={() => navigate("up")}
+              onSwipeDown={() => navigate("down")}
+            />
+          </div>
+        </div>
+
+        {/* Progress dots */}
+        <div style={{ background: "#0a0a0a", paddingTop: 8, paddingBottom: 4 }}>
+          <ProgressBar current={currentIndex} total={CANDIDATES.length} />
+        </div>
+
+        {/* Bottom nav */}
+        <div style={{
+          display: "flex",
+          background: "#0d0d0d",
+          borderTop: "0.5px solid rgba(255,255,255,0.08)",
+          padding: "8px 0 14px",
+        }}>
+          {[
+            { icon: "🏠", label: "Home", active: true },
+            { icon: "🔍", label: "Search", active: false },
+            { icon: "➕", label: "Upload", active: false },
+            { icon: "👤", label: "Profile", active: false, notif: true },
+          ].map(({ icon, label, active, notif }) => (
+            <div
+              key={label}
+              style={{
+                flex: 1, display: "flex", flexDirection: "column",
+                alignItems: "center", gap: 3, cursor: "pointer",
+                position: "relative",
+              }}
+            >
+              <span style={{ fontSize: 20, opacity: active ? 1 : 0.4 }}>{icon}</span>
+              <span style={{ fontSize: 10, color: active ? "#fff" : "rgba(255,255,255,0.35)" }}>
+                {label}
+              </span>
+              {notif && (
+                <div style={{
+                  position: "absolute", top: 0, right: "22%",
+                  width: 7, height: 7, borderRadius: "50%",
+                  background: "#e24b4a",
+                }} />
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Desktop hint */}
+      <div style={{
+        position: "fixed", bottom: 20, left: "50%", transform: "translateX(-50%)",
+        background: "rgba(255,255,255,0.07)", border: "0.5px solid rgba(255,255,255,0.12)",
+        borderRadius: 20, padding: "6px 16px",
+        color: "rgba(255,255,255,0.4)", fontSize: 12,
+        pointerEvents: "none",
+      }}>
+        Scroll or use ↑ ↓ arrow keys to swipe
+      </div>
+    </div>
+  );
+}
